@@ -11,6 +11,7 @@ license = "MIT"
 dependencies = [
     "argon2-cffi>=25.1.0",
     "pydantic[email]>=2.12.5",
+    "python-slugify>=9.2.1",
 ]
 classifiers = [
   "Development Status :: 4 - Beta",

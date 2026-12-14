@@ -1,11 +1,14 @@
 """User account models."""
 
 import datetime
+import secrets
+import string
 from typing import Annotated, Any, Literal, Optional, Self
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, model_validator
+from slugify import slugify
 
 _ph = PasswordHasher()
 
@@ -66,6 +69,78 @@ def validate_teams(value: list[str]) -> list[str]:
     return list(dict.fromkeys(name.strip() for name in value if name.strip()))
 
 
+_ALPHABET = string.ascii_letters + string.digits  # 62 chars, URL-safe
+
+
+def _generate_id(length: int = 12) -> str:
+    """Generate a URL-safe random string.
+
+    Args:
+        length: Number of characters to generate.
+
+    Returns:
+        The random string of ASCII letters and digits.
+    """
+    return "".join(secrets.choice(_ALPHABET) for _ in range(length))
+
+
+def _utc_now() -> datetime.datetime:
+    """Get the current time.
+
+    Returns:
+        The current time as an offset-aware UTC timestamp.
+    """
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+class Bookmark(BaseModel):
+    """Represents a bookmarked chart.
+
+    Attributes:
+        title: Bookmark title.
+        chart_key: The SHA-256 digest of the chart settings, as 64 lowercase hex characters.
+        id: This bookmark's ID, used as part of the bookmark's persistent URL. Only ASCII
+            letters and digits are allowed (default=a random 12-character string).
+        created_at: Creation timestamp, as an offset-aware UTC timestamp
+            (default=the current UTC time).
+    """
+
+    title: str
+    chart_key: str = Field(pattern=r"^[0-9a-f]{64}$")
+    id: str = Field(default_factory=_generate_id, pattern=r"^[A-Za-z0-9]+$")
+    created_at: Annotated[datetime.datetime, AfterValidator(validate_created_at)] = (
+        Field(default_factory=_utc_now)
+    )
+
+    @property
+    def url(self) -> str:
+        """Get the URL segment that identifies this bookmark.
+
+        Returns:
+            The ID and the slugified title, separated by `/`. The slug is `bookmark`
+            if the title has nothing to slugify.
+        """
+        return f"{self.id}/{slugify(self.title) or 'bookmark'}"
+
+
+def validate_bookmarks(value: list[Bookmark]) -> list[Bookmark]:
+    """Check that bookmark IDs are unique.
+
+    Args:
+        value: Bookmarks to check.
+
+    Returns:
+        The bookmarks, unchanged.
+
+    Raises:
+        ValueError: If two bookmarks share an ID.
+    """
+    if len({bookmark.id for bookmark in value}) != len(value):
+        msg = "bookmark ids must be unique"
+        raise ValueError(msg)
+    return value
+
+
 class UserPublic(BaseModel):
     """Represents the public view of a user, safe to return from the API.
 
@@ -78,6 +153,7 @@ class UserPublic(BaseModel):
             filled in on load, so a missing value stays missing (default=None).
         teams: The user's favourite teams, with whitespace stripped, empty names
             dropped and duplicates removed (default=[]).
+        bookmarks: Chart bookmarks saved by the user, each with a unique ID (default=[]).
     """
 
     email: EmailStr
@@ -87,6 +163,7 @@ class UserPublic(BaseModel):
         Optional[datetime.datetime], AfterValidator(validate_created_at)
     ] = None
     teams: Annotated[list[str], AfterValidator(validate_teams)] = []
+    bookmarks: Annotated[list[Bookmark], AfterValidator(validate_bookmarks)] = []
 
 
 class User(UserPublic):

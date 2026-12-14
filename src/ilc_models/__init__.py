@@ -22,13 +22,21 @@ from .lineup import Lineup, Lineups
 from .match import EventInfo, Match, Score, Teams, validate_kickoff
 from .player import BasePlayer, Player, validate_dob
 from .table import Deduction, RowTuple, TableRow, validate_deduction_date
-from .user import User, UserPublic, validate_created_at, validate_teams
+from .user import (
+    Bookmark,
+    User,
+    UserPublic,
+    validate_bookmarks,
+    validate_created_at,
+    validate_teams,
+)
 
 __version__ = "0.3.2"
 
 __all__ = [
     "BaseEvent",
     "BasePlayer",
+    "Bookmark",
     "Card",
     "Deduction",
     "Event",
@@ -48,6 +56,7 @@ __all__ = [
     "Teams",
     "User",
     "UserPublic",
+    "validate_bookmarks",
     "validate_created_at",
     "validate_date",
     "validate_deduction_date",

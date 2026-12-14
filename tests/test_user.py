@@ -1,12 +1,14 @@
 """Tests for user models"""
 
 import datetime
+import hashlib
 
 import pytest
 from argon2 import PasswordHasher
 from pydantic import ValidationError
 
 from ilc_models import (
+    Bookmark,
     User,
     UserPublic,
 )
@@ -240,3 +242,75 @@ class TestUserTeams:
             email="user@user.com", password="abcde", teams=["Celtic", "Celtic"]
         )
         assert user.teams == ["Celtic"]
+
+
+CHART_KEY = hashlib.sha256(b"chart").hexdigest()
+
+
+class TestBookmark:
+    def test_default_id_is_random_alphanumeric(self):
+        first = Bookmark(title="a", chart_key=CHART_KEY)
+        second = Bookmark(title="a", chart_key=CHART_KEY)
+        assert len(first.id) == 12
+        assert first.id.isascii() and first.id.isalnum()
+        assert first.id != second.id
+
+    def test_created_at_defaults_to_now_utc(self):
+        before = datetime.datetime.now(datetime.timezone.utc)
+        bookmark = Bookmark(title="a", chart_key=CHART_KEY)
+        after = datetime.datetime.now(datetime.timezone.utc)
+        assert before <= bookmark.created_at <= after
+        assert bookmark.created_at.utcoffset() == datetime.timedelta(0)
+
+    def test_naive_created_at_is_treated_as_utc(self):
+        naive = datetime.datetime(2026, 1, 2, 3, 4)
+        bookmark = Bookmark(title="a", chart_key=CHART_KEY, created_at=naive)
+        assert bookmark.created_at == naive.replace(tzinfo=datetime.timezone.utc)
+
+    def test_aware_created_at_is_normalised_to_utc(self):
+        plus_one = datetime.timezone(datetime.timedelta(hours=1))
+        aware = datetime.datetime(2026, 1, 2, 3, 4, tzinfo=plus_one)
+        bookmark = Bookmark(title="a", chart_key=CHART_KEY, created_at=aware)
+        assert bookmark.created_at == aware
+        assert bookmark.created_at.utcoffset() == datetime.timedelta(0)
+
+    @pytest.mark.parametrize(
+        ("title", "slug"), [("My Chart!", "my-chart"), ("!!!", "bookmark")]
+    )
+    def test_url(self, title, slug):
+        bookmark = Bookmark(title=title, chart_key=CHART_KEY, id="abc123")
+        assert bookmark.url == f"abc123/{slug}"
+
+    @pytest.mark.parametrize("bookmark_id", ["", "a/b", "a b"])
+    def test_invalid_id_raises(self, bookmark_id):
+        with pytest.raises(ValidationError):
+            Bookmark(title="a", chart_key=CHART_KEY, id=bookmark_id)
+
+    @pytest.mark.parametrize(
+        "chart_key", ["", CHART_KEY.upper(), CHART_KEY[:-1], CHART_KEY + "0"]
+    )
+    def test_invalid_chart_key_raises(self, chart_key):
+        with pytest.raises(ValidationError):
+            Bookmark(title="a", chart_key=chart_key)
+
+
+class TestUserBookmarks:
+    def test_bookmarks_default_is_not_shared(self):
+        first = UserPublic(email="a@user.com", username="a")
+        second = UserPublic(email="b@user.com", username="b")
+        first.bookmarks.append(Bookmark(title="a", chart_key=CHART_KEY))
+        assert second.bookmarks == []
+
+    def test_bookmarks_round_trip_through_dump(self):
+        user = User.create(email="user@user.com", password="abcde")
+        user.bookmarks = [Bookmark(title="a", chart_key=CHART_KEY)]
+        assert User.model_validate(user.model_dump()).bookmarks == user.bookmarks
+
+    def test_duplicate_ids_raise(self):
+        bookmark = Bookmark(title="a", chart_key=CHART_KEY)
+        with pytest.raises(ValidationError, match="unique"):
+            UserPublic(
+                email="user@user.com",
+                username="user",
+                bookmarks=[bookmark, bookmark],
+            )

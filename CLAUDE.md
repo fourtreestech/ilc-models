@@ -50,13 +50,13 @@ The package is split into submodules by domain under `src/ilc_models/`:
 | `match.py` | `Teams`, `Score`, `Match`, `EventInfo`, `validate_kickoff` |
 | `table.py` | `RowTuple`, `TableRow`, `Deduction`, `validate_deduction_date` |
 | `league.py` | `League`, `validate_date` |
-| `user.py` | `UserPublic`, `User`, `validate_created_at`, `validate_teams`, and the private `_ph` / `_hash_password` |
+| `user.py` | `Bookmark`, `UserPublic`, `User`, `validate_bookmarks`, `validate_created_at`, `validate_teams`, and the private `_ph` / `_hash_password` / `_generate_id` / `_utc_now` |
 
 Imports between submodules only flow one way (`player` → `lineup`/`event` → `match` → `table` → `league`; `user` is standalone), so keep them that way to avoid cycles. Pydantic resolves field annotations at runtime, so cross-module model imports must be real imports, not `TYPE_CHECKING`-only.
 
 `__init__.py` holds `__version__` and re-exports every public name, with an explicit `__all__`. Every consumer imports from the top level (`from ilc_models import League`), never from a submodule, so the submodule layout is internal. **A new public name must be imported into `__init__.py` and added to `__all__`**; `tests/test_init.py` fails if a public class or function defined in a submodule is missing from `__all__`.
 
-These are Pydantic v2 models with no I/O — this package is the data contract shared across the ILC repos, so a field change here is a breaking change for `ilc-api`, `ilc-app`, and `ilc-admin`. Its only dependencies are `pydantic[email]` (for `EmailStr`) and `argon2-cffi`, which `User` uses for password hashing through the private module-level `_ph` hasher in `user.py`; don't add any others.
+These are Pydantic v2 models with no I/O — this package is the data contract shared across the ILC repos, so a field change here is a breaking change for `ilc-api`, `ilc-app`, and `ilc-admin`. Its runtime dependencies are `pydantic[email]` (for `EmailStr`), `argon2-cffi` (which `User` uses for password hashing through the private module-level `_ph` hasher in `user.py`) and `python-slugify` (for `Bookmark.url`).
 
 `User` is the stored shape (Mongo), including `password_hash`, so `model_dump()` includes it. `UserPublic` is the API response shape with no secrets, and `User` subclasses it. Fields that must never leave the API go on `User` only; `ilc-api` should declare `response_model=UserPublic`. Request bodies in `ilc-api` use their own schemas and never `UserPublic`/`User`, so server-set fields such as `created_at` can't come from clients; keep it that way.
 
