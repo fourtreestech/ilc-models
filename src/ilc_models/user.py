@@ -102,7 +102,8 @@ class Bookmark(BaseModel):
         id: This bookmark's ID, used as part of the bookmark's persistent URL. Only ASCII
             letters and digits are allowed (default=a random 12-character string).
         created_at: Creation timestamp, as an offset-aware UTC timestamp
-            (default=the current UTC time).
+            (default=the current UTC time). Naive values are treated as UTC and aware ones
+            converted to UTC.
     """
 
     title: str
@@ -154,6 +155,9 @@ class UserPublic(BaseModel):
         teams: The user's favourite teams, with whitespace stripped, empty names
             dropped and duplicates removed (default=[]).
         bookmarks: Chart bookmarks saved by the user, each with a unique ID (default=[]).
+            Only this user's bookmarks are checked, and only when the user is validated,
+            not when the list is later assigned or appended to. Uniqueness across users
+            is up to the storage layer.
     """
 
     email: EmailStr

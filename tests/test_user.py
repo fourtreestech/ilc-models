@@ -281,17 +281,49 @@ class TestBookmark:
         bookmark = Bookmark(title=title, chart_key=CHART_KEY, id="abc123")
         assert bookmark.url == f"abc123/{slug}"
 
-    @pytest.mark.parametrize("bookmark_id", ["", "a/b", "a b"])
+    @pytest.mark.parametrize(
+        "bookmark_id", ["", "a/b", "a b", "a-b", "a_b", "é", "abc\n"]
+    )
     def test_invalid_id_raises(self, bookmark_id):
         with pytest.raises(ValidationError):
             Bookmark(title="a", chart_key=CHART_KEY, id=bookmark_id)
 
     @pytest.mark.parametrize(
-        "chart_key", ["", CHART_KEY.upper(), CHART_KEY[:-1], CHART_KEY + "0"]
+        "chart_key",
+        [
+            "",
+            CHART_KEY.upper(),
+            CHART_KEY[:-1],
+            CHART_KEY + "0",
+            "g" * 64,
+            CHART_KEY + "\n",
+        ],
     )
     def test_invalid_chart_key_raises(self, chart_key):
         with pytest.raises(ValidationError):
             Bookmark(title="a", chart_key=chart_key)
+
+    @pytest.mark.parametrize("field", ["title", "chart_key"])
+    def test_required_fields(self, field):
+        data = {"title": "a", "chart_key": CHART_KEY}
+        del data[field]
+        with pytest.raises(ValidationError, match=field):
+            Bookmark.model_validate(data)
+
+    @pytest.mark.parametrize(
+        ("title", "slug"), [("", "bookmark"), ("Ünïcode Çhart", "unicode-chart")]
+    )
+    def test_url_for_empty_and_non_ascii_titles(self, title, slug):
+        bookmark = Bookmark(title=title, chart_key=CHART_KEY, id="abc123")
+        assert bookmark.url == f"abc123/{slug}"
+
+    def test_url_follows_title_but_keeps_id(self):
+        bookmark = Bookmark(title="Old", chart_key=CHART_KEY, id="abc123")
+        bookmark.title = "New"
+        assert bookmark.url == "abc123/new"
+
+    def test_url_is_not_stored(self):
+        assert "url" not in Bookmark(title="a", chart_key=CHART_KEY).model_dump()
 
 
 class TestUserBookmarks:
@@ -314,3 +346,49 @@ class TestUserBookmarks:
                 username="user",
                 bookmarks=[bookmark, bookmark],
             )
+
+    def test_duplicate_ids_raise_for_different_bookmarks(self):
+        bookmarks = [
+            Bookmark(title="a", chart_key=CHART_KEY, id="same"),
+            Bookmark(title="b", chart_key="0" * 64, id="same"),
+        ]
+        with pytest.raises(ValidationError, match="unique"):
+            UserPublic(email="user@user.com", username="user", bookmarks=bookmarks)
+
+    def test_distinct_bookmarks_keep_their_order(self):
+        # The same chart may be bookmarked twice, and IDs are case-sensitive.
+        bookmarks = [
+            Bookmark(title="a", chart_key=CHART_KEY, id="b"),
+            Bookmark(title="a", chart_key=CHART_KEY, id="B"),
+            Bookmark(title="a", chart_key=CHART_KEY, id="a"),
+        ]
+        user = UserPublic(email="user@user.com", username="user", bookmarks=bookmarks)
+        assert [bookmark.id for bookmark in user.bookmarks] == ["b", "B", "a"]
+
+    def test_new_and_stored_users_without_bookmarks_have_none(self):
+        assert User.create(email="user@user.com", password="abcde").bookmarks == []
+        doc = {"email": "user@user.com", "username": "user", "password_hash": "x"}
+        assert User.model_validate(doc).bookmarks == []
+
+    def test_loads_stored_bookmarks_with_naive_timestamps(self):
+        # pymongo returns plain dicts holding naive UTC datetimes.
+        stored = {"title": "a", "chart_key": CHART_KEY, "id": "abc123"}
+        stored["created_at"] = datetime.datetime(2026, 1, 2, 3, 4)
+        user = User.model_validate(
+            {
+                "email": "user@user.com",
+                "username": "user",
+                "password_hash": "x",
+                "bookmarks": [stored],
+            }
+        )
+        assert user.bookmarks[0].id == "abc123"
+        assert user.bookmarks[0].created_at == datetime.datetime(
+            2026, 1, 2, 3, 4, tzinfo=datetime.timezone.utc
+        )
+
+    def test_bookmarks_survive_json_round_trip_to_public_user(self):
+        user = User.create(email="user@user.com", password="abcde")
+        user.bookmarks = [Bookmark(title="a", chart_key=CHART_KEY)]
+        public = UserPublic.model_validate_json(user.model_dump_json())
+        assert public.bookmarks == user.bookmarks

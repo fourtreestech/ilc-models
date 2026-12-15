@@ -9,8 +9,9 @@
 It's a set of pure Pydantic v2 models with no I/O — a `League` of `Match`
 objects, each with its `Lineups`, `Goal`/`Card`/`Substitution` events, and
 the `TableRow` results computed from them, plus `User` and `UserPublic`
-models for accounts. Its only dependencies are `pydantic` (with the email
-extra) and `argon2-cffi`, which `User` uses to hash passwords. This package
+models for accounts, which can hold chart `Bookmark`s. Its only dependencies
+are `pydantic` (with the email extra), `argon2-cffi`, which `User` uses to hash
+passwords, and `python-slugify`, which `Bookmark` uses to build URLs. This package
 is the shared data contract used across the `ilc-api`, `ilc-app` and
 `ilc-admin` repositories, so a field change here is a breaking change for
 all three.

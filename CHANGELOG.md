@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Add `Bookmark` model for bookmarked charts (`title`, `chart_key`, `id`, `created_at`), with a `url` property
+- Add `bookmarks` field (default `[]`, unique IDs) to `UserPublic`, and so to `User`
+- Add `validate_bookmarks()` validator
+- Add `python-slugify` dependency
+
 ## [0.3.2] - 2026-11-26
 
 ### Added
