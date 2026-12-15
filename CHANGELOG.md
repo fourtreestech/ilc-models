@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.3] - 2026-12-15
 
 ### Added
 
@@ -155,6 +155,8 @@
 ## [0.1.0] - 2025-03-30
 
 _Initial release._
+
+[0.3.3]: https://github.com/fourtreestech/ilc-models/releases/tag/v0.3.3
 
 [0.3.2]: https://github.com/fourtreestech/ilc-models/releases/tag/v0.3.2
 
