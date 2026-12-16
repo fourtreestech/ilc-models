@@ -99,6 +99,8 @@ class Bookmark(BaseModel):
     Attributes:
         title: Bookmark title.
         chart_key: The SHA-256 digest of the chart settings, as 64 lowercase hex characters.
+        default_view: The chart view displayed initially: one of 'Line', 'Bar', 'Pie',
+            'Table' or 'List' (default='Line').
         id: This bookmark's ID, used as part of the bookmark's persistent URL. Only ASCII
             letters and digits are allowed (default=a random 12-character string).
         created_at: Creation timestamp, as an offset-aware UTC timestamp
@@ -108,6 +110,7 @@ class Bookmark(BaseModel):
 
     title: str
     chart_key: str = Field(pattern=r"^[0-9a-f]{64}$")
+    default_view: Literal["Line", "Bar", "Pie", "Table", "List"] = "Line"
     id: str = Field(default_factory=_generate_id, pattern=r"^[A-Za-z0-9]+$")
     created_at: Annotated[datetime.datetime, AfterValidator(validate_created_at)] = (
         Field(default_factory=_utc_now)

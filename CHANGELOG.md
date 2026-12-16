@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.4] - 2026-12-16
+
+### Added
+
+- Add `default_view` field to `Bookmark`: the chart view displayed initially, one of `"Line"` (default), `"Bar"`, `"Pie"`, `"Table"` or `"List"`
+
 ## [0.3.3] - 2026-12-15
 
 ### Added
@@ -155,6 +161,8 @@
 ## [0.1.0] - 2025-03-30
 
 _Initial release._
+
+[0.3.4]: https://github.com/fourtreestech/ilc-models/releases/tag/v0.3.4
 
 [0.3.3]: https://github.com/fourtreestech/ilc-models/releases/tag/v0.3.3
 

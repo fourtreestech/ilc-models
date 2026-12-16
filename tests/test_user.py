@@ -325,6 +325,21 @@ class TestBookmark:
     def test_url_is_not_stored(self):
         assert "url" not in Bookmark(title="a", chart_key=CHART_KEY).model_dump()
 
+    def test_default_view_defaults_to_line(self):
+        assert Bookmark(title="a", chart_key=CHART_KEY).default_view == "Line"
+
+    @pytest.mark.parametrize("view", ["Line", "Bar", "Pie", "Table", "List"])
+    def test_valid_default_views(self, view):
+        bookmark = Bookmark(title="a", chart_key=CHART_KEY, default_view=view)
+        restored = Bookmark.model_validate(bookmark.model_dump())
+        assert restored.default_view == view
+
+    @pytest.mark.parametrize("view", ["line", "Scatter", ""])
+    def test_invalid_default_view_raises(self, view):
+        data = {"title": "a", "chart_key": CHART_KEY, "default_view": view}
+        with pytest.raises(ValidationError, match="default_view"):
+            Bookmark.model_validate(data)
+
 
 class TestUserBookmarks:
     def test_bookmarks_default_is_not_shared(self):
