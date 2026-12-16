@@ -512,7 +512,7 @@ wheels = [
 
 [[package]]
 name = "ilc-models"
-version = "0.3.3"
+version = "0.3.4"
 source = { editable = "." }
 default-groups = ["dev", "test"]
 dependencies = [
