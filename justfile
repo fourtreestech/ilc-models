@@ -37,6 +37,9 @@ docs:
 # Bump patch version
 bump:
     uvx bumpver update --patch
+    uv sync
+    git add uv.lock
+    git commit -m 'Update lockfile'
 
 # Merge dev into main and push
 sync:
