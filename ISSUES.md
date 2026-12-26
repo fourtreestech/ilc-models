@@ -27,6 +27,43 @@
   - In a trial on 10 fake seasons, three scans (match totals, `player_teams` and series names) fell from 364 ms to 76 ms with identical results.
   - Needs a release before `ilc-app` can use it.
 
+### [PERF] Parsing leagues spends most of its time in garbage collection
+- **ID**: 002
+- **Status**: open
+- **Priority**: high
+- **Labels**: perf
+- **Opened**: 2026-12-26
+- Description: Validating a `League` creates a very large number of small objects, which triggers repeated full garbage collections. `ilc-app` parses every response with `League(**doc) for doc in r.json()` inside async handlers, and `ilc-api` builds `League(**doc)` in its league, team, h2h and player routes, so both block their event loops. This is probably a larger part of ilc-app #088 than #001.
+  - In a trial on 10 fake seasons (2,732 matches, 12.7 MB of JSON), `json.loads` plus `League(**doc)` took 637 ms on Python 3.15 and 538 ms on 3.13. With garbage collection paused it took 124 ms and 121 ms.
+  - Validating the JSON directly with `TypeAdapter(list[League]).validate_json` took 415 ms, or about 80 ms with collection paused.
+  - Proposed: add a helper that parses a JSON list of leagues with a shared `TypeAdapter`, for `ilc-app` to use on `r.content`. `ilc-api` reads dicts from MongoDB, so only the garbage collection saving applies there.
+  - Decide whether the helper pauses collection or the consumers do. `gc.disable()` affects the whole process, so it must be restored in a `finally`, only if it was enabled before, and be safe with threads.
+  - Results and validation errors must not change. Measure peak memory as well as time.
+  - Needs a release before `ilc-app` can use the helper.
+
+### [PERF] `League.match_players` is quadratic
+- **ID**: 003
+- **Status**: open
+- **Priority**: high
+- **Labels**: perf
+- **Opened**: 2026-12-26
+- Description: `League.match_players()` tests `p not in players` against a growing list, so every appearance is compared with up to every player in the league through `BasePlayer.__eq__`. `ilc-api` calls it without a team for each `/league/{league_id}/{year}` request, blocking the event loop for about 0.1 s for an 18-team season. It also slows the `ilc-app` tests (ilc-app #030).
+  - Proposed: track seen players in a set keyed by `player_id`, or by `name` when the ID is 0, which matches `BasePlayer.__eq__`. Put the key in one private helper shared with #004. Don't add `BasePlayer.__hash__`, as players are mutable.
+  - Results must not change, including the order and which name variant is kept (the first). Test zero-ID players and name variants.
+  - In a trial on 10 fake seasons, unfiltered calls fell from 893 ms to 72 ms with identical results, or to 40 ms with #004 as well. Calls for one team gain little (7.8 ms to 5.1 ms).
+  - Consumers need no code changes, only the new release.
+
+### [PERF] `Match.players` compares every event player with the whole list
+- **ID**: 004
+- **Status**: open
+- **Priority**: low
+- **Labels**: perf
+- **Opened**: 2026-12-26
+- Description: `Match.players()` tests `player not in p` for every player in every event, scanning up to the full list of lineup players each time. It is called for every match by `League.match_players` (#003), and by the `ilc-api` player route and `_load_player` in `ilc-app`.
+  - Proposed: use the same set of seen keys as #003. Lineup players must still be returned as they are, without removing duplicates, and events must stay in time order.
+  - In a trial on 10 fake seasons, calling it for all 2,732 matches fell from 69 ms to 36 ms with identical results.
+  - Callers that only ask whether one player features should use `Match.features` (#001) instead.
+
 <!-- Add new open issues above this line -->
 
 ## Closed
