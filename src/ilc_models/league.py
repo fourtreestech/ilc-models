@@ -137,7 +137,7 @@ class League(BaseModel):
         elif h2h:
             fn = lambda m: m.h2h(*h2h)
         elif player:
-            fn = lambda m: player in m.players()
+            fn = lambda m: m.features(player)
         else:
             fn = lambda _: True
 
@@ -231,7 +231,7 @@ class League(BaseModel):
         """
         for matches in self.rounds.values():
             for match in matches:
-                if (team is None or match.involves(team)) and old in match.players():
+                if (team is None or match.involves(team)) and match.features(old):
                     lineups = []
                     if team is None or team == match.teams.home:
                         lineups.append(match.lineups.home)

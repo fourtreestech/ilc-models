@@ -214,6 +214,33 @@ class Match(BaseModel):
                         p.append(player)
         return p
 
+    def features(self, player: BasePlayer) -> bool:
+        """Return True if `player` is involved in this match.
+
+        Equivalent to `player in self.players()`, but stops at the first
+        match found instead of building the whole list of players.
+
+        Args:
+            player: Player to look for.
+
+        Returns:
+            `True` if the player is in either lineup or in any goal, card or
+            substitution.
+        """
+        lineups = self.lineups
+        for lineup in (lineups.home, lineups.away):
+            for entries in (lineup.starting, lineup.subs):
+                for _, p in entries:
+                    if p == player:
+                        return True
+
+        for events in (self.goals, self.cards, self.substitutions):
+            for event in events:
+                if player in event.players():
+                    return True
+
+        return False
+
     def played_for(self, player: BasePlayer) -> str:
         """Get the team this player plays for in this match.
 

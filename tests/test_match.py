@@ -7,11 +7,13 @@ import pytest
 from pydantic import ValidationError
 
 from ilc_models import (
+    BasePlayer,
     Card,
     EventTime,
     Goal,
     Lineups,
     Match,
+    Substitution,
 )
 
 
@@ -237,6 +239,57 @@ class TestMatch:
         match = ilc_fake.match()
         players = match.players(teams=["Non-existent United"])
         assert not players
+
+    @pytest.mark.parametrize("player_id", [999_999_999, 0])
+    @pytest.mark.parametrize("where", ["lineup", "goal", "card", "on", "off"])
+    def test_features(self, ilc_fake, player_id, where):
+        match = ilc_fake.match()
+        player = BasePlayer(player_id=player_id, name="Target Player")
+        assert not match.features(player)
+
+        if where == "lineup":
+            match.lineups.away.subs.append((99, player))
+        elif where == "goal":
+            goal = Goal(team=match.teams.home, time=EventTime(minutes=1), scorer=player)
+            match.goals.append(goal)
+        elif where == "card":
+            card = Card(
+                team=match.teams.home,
+                time=EventTime(minutes=1),
+                color="Y",
+                player=player,
+            )
+            match.cards.append(card)
+        else:
+            other = ilc_fake.base_player()
+            sub = Substitution(
+                team=match.teams.home,
+                time=EventTime(minutes=1),
+                player_on=player if where == "on" else other,
+                player_off=player if where == "off" else other,
+            )
+            match.substitutions.append(sub)
+
+        assert match.features(player)
+        assert player in match.players()
+
+    def test_features_compares_names_only_for_zero_ids(self, ilc_fake):
+        match = ilc_fake.match()
+        match.lineups.home.subs.append((98, BasePlayer(player_id=0, name="A Zero")))
+        match.lineups.home.subs.append(
+            (99, BasePlayer(player_id=999_999_999, name="B"))
+        )
+
+        assert match.features(BasePlayer(player_id=999_999_999, name="Variant"))
+        assert not match.features(BasePlayer(player_id=0, name="Another Zero"))
+        assert not match.features(BasePlayer(player_id=0, name="B"))
+        assert not match.features(BasePlayer(player_id=999_999_998, name="A Zero"))
+
+    def test_features_agrees_with_players(self, ilc_fake):
+        match = ilc_fake.match()
+        everyone = match.players() + ilc_fake.match().players()
+        for player in everyone:
+            assert match.features(player) == (player in match.players())
 
     def test_own_goal_scorer_to_correct_team(self, ilc_fake):
         home = ilc_fake.team()
