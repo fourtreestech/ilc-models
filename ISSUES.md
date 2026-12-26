@@ -15,17 +15,6 @@
 
 ## Open
 
-### [PERF] `Match.players` compares every event player with the whole list
-- **ID**: 004
-- **Status**: open
-- **Priority**: low
-- **Labels**: perf
-- **Opened**: 2026-12-26
-- Description: `Match.players()` tests `player not in p` for every player in every event, scanning up to the full list of lineup players each time. It is called for every match by `League.match_players` (#003), and by the `ilc-api` player route and `_load_player` in `ilc-app`.
-  - Proposed: use the same set of seen keys as #003. Lineup players must still be returned as they are, without removing duplicates, and events must stay in time order.
-  - In a trial on 10 fake seasons, calling it for all 2,732 matches fell from 69 ms to 36 ms with identical results.
-  - Callers that only ask whether one player features should use `Match.features` (#001) instead.
-
 <!-- Add new open issues above this line -->
 
 ## Closed
@@ -86,3 +75,19 @@
   - Unfiltered: 1,247 → 99 ms, 12.6x faster (2,021 → 146 ms, 13.9x). That is about 10 ms a season on 3.13.
   - One team: 9.9 → 6.7 ms, 1.5x (14.4 → 9.3 ms, 1.5x).
   - Consumers need only the new release.
+
+### [PERF] `Match.players` compares every event player with the whole list
+- **ID**: 004
+- **Status**: closed
+- **Closed**: 2026-12-26
+- **Priority**: low
+- **Labels**: perf
+- **Opened**: 2026-12-26
+- Description: `Match.players()` tests `player not in p` for every player in every event, scanning up to the full list of lineup players each time. It is called for every match by `League.match_players` (#003), and by the `ilc-api` player route and `_load_player` in `ilc-app`.
+  - Proposed: use the same set of seen keys as #003. Lineup players must still be returned as they are, without removing duplicates, and events must stay in time order.
+  - In a trial on 10 fake seasons, calling it for all 2,732 matches fell from 69 ms to 36 ms with identical results.
+  - Callers that only ask whether one player features should use `Match.features` (#001) instead.
+- Resolution: Fixed in `61ab82c`. `Match.players` now tracks seen players with the `_player_key` helper shared with #003. Lineup players are still returned as they are, and events stay in time order. Results are identical on 10 seeded fake seasons (3,528 matches). Median of 7 runs, all matches, Python 3.13 (3.15):
+  - `Match.players()`: 94 → 48 ms, 2.0x faster (138 → 62 ms, 2.2x).
+  - `Match.players(team=...)`: 56 → 46 ms, 1.2x (77 → 59 ms, 1.3x).
+  - `League.match_players()`, on top of #003: 99 → 53 ms, 1.9x (146 → 70 ms, 2.1x). With both fixes it is 23x faster than before (1,247 → 53 ms; 29x on 3.15).
