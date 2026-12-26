@@ -25,6 +25,7 @@ upgrade:
     uv sync
     uv export --no-default-groups --group docs --no-emit-project --no-hashes --no-header --no-annotate -q > docs/requirements.txt
     uvx tox
+    uv run --group docs sphinx-build -W --keep-going -b html docs/source docs/build/html
 
 # Run tox
 tox:
