@@ -15,18 +15,6 @@
 
 ## Open
 
-### [PERF] `League.match_players` is quadratic
-- **ID**: 003
-- **Status**: open
-- **Priority**: high
-- **Labels**: perf
-- **Opened**: 2026-12-26
-- Description: `League.match_players()` tests `p not in players` against a growing list, so every appearance is compared with up to every player in the league through `BasePlayer.__eq__`. `ilc-api` calls it without a team for each `/league/{league_id}/{year}` request, blocking the event loop for about 0.1 s for an 18-team season. It also slows the `ilc-app` tests (ilc-app #030).
-  - Proposed: track seen players in a set keyed by `player_id`, or by `name` when the ID is 0, which matches `BasePlayer.__eq__`. Put the key in one private helper shared with #004. Don't add `BasePlayer.__hash__`, as players are mutable.
-  - Results must not change, including the order and which name variant is kept (the first). Test zero-ID players and name variants.
-  - In a trial on 10 fake seasons, unfiltered calls fell from 893 ms to 72 ms with identical results, or to 40 ms with #004 as well. Calls for one team gain little (7.8 ms to 5.1 ms).
-  - Consumers need no code changes, only the new release.
-
 ### [PERF] `Match.players` compares every event player with the whole list
 - **ID**: 004
 - **Status**: open
@@ -81,3 +69,20 @@
   - Part of the collection is deferred, not avoided. Including 200,000 later allocations in each run, the saving is smaller: `ilc-app` path 925 → 656 ms, 29% less (1,062 → 673 ms, 37%); `ilc-api` path 831 → 688 ms, 17% (882 → 754 ms, 15%). The parse figures are the time the event loop is blocked by the call itself.
   - Peak memory: `ilc-app` path traced peak 280 → 192 MiB (288 → 201), peak RSS growth 317 → 302 MiB (322 → 307). The `ilc-api` path is unchanged.
   - Still needs a release, and changes in `ilc-app` and `ilc-api` to call these.
+
+### [PERF] `League.match_players` is quadratic
+- **ID**: 003
+- **Status**: closed
+- **Closed**: 2026-12-26
+- **Priority**: high
+- **Labels**: perf
+- **Opened**: 2026-12-26
+- Description: `League.match_players()` tests `p not in players` against a growing list, so every appearance is compared with up to every player in the league through `BasePlayer.__eq__`. `ilc-api` calls it without a team for each `/league/{league_id}/{year}` request, blocking the event loop for about 0.1 s for an 18-team season. It also slows the `ilc-app` tests (ilc-app #030).
+  - Proposed: track seen players in a set keyed by `player_id`, or by `name` when the ID is 0, which matches `BasePlayer.__eq__`. Put the key in one private helper shared with #004. Don't add `BasePlayer.__hash__`, as players are mutable.
+  - Results must not change, including the order and which name variant is kept (the first). Test zero-ID players and name variants.
+  - In a trial on 10 fake seasons, unfiltered calls fell from 893 ms to 72 ms with identical results, or to 40 ms with #004 as well. Calls for one team gain little (7.8 ms to 5.1 ms).
+  - Consumers need no code changes, only the new release.
+- Resolution: Fixed in `9b0af61`. `League.match_players` now keeps players in a dict keyed by the private `_player_key` helper, keeping the order and the first name variant. Results are identical on 10 seeded fake seasons (3,528 matches). Median of 7 runs, one call per season, Python 3.13 (3.15):
+  - Unfiltered: 1,247 → 99 ms, 12.6x faster (2,021 → 146 ms, 13.9x). That is about 10 ms a season on 3.13.
+  - One team: 9.9 → 6.7 ms, 1.5x (14.4 → 9.3 ms, 1.5x).
+  - Consumers need only the new release.
