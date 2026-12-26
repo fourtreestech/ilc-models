@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Add `parse_leagues()` to parse a JSON list of leagues with garbage collection paused
+- Add `gc_paused()` context manager, to pause garbage collection while building models
+- Add `Match.features()` to check whether a player is in a match
+
+### Changed
+
+- Speed up `League.matches(player=...)`, `League.player_teams()`, `League.events()`, `League.update_player()`, `League.match_players()` and `Match.players()`; results are unchanged
+
 ## [0.3.4] - 2026-12-16
 
 ### Added

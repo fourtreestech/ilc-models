@@ -5,8 +5,9 @@ Usage
 configure and nothing that talks to a network or a database - you build model
 instances (typically from JSON returned by an upstream API, or from
 `model_validate`), pass them around, and call the methods described below.
-The only behaviour beyond plain Pydantic validation is the password hashing
-done by `User`, described under `Users`_.
+The behaviour beyond plain Pydantic validation is the password hashing done by
+`User`, described under `Users`_, and the pausing of garbage collection
+described under `Parsing leagues`_.
 
 Model map
 ---------
@@ -109,7 +110,14 @@ Three predicates filter by team:
 * `h2h(team1, team2)` - the match is precisely between these two teams.
 
 `players(team=, teams=)` returns every player who appears in the lineups or
-in an event, optionally restricted to one team or a list of teams.
+in an event, optionally restricted to one team or a list of teams. Lineup
+players are returned as listed; players found only in events are added once
+each, in time order.
+
+`features(player)` returns `True` if `player` is in either lineup or in any
+event. It gives the same answer as `player in match.players()`, but stops at
+the first match, so use it when you only need to know whether a player
+features.
 
 `delete_event(event)` and `replace_event(old, new)` locate an event by
 equality within `goals`, `cards` or `substitutions` and remove or replace it
@@ -149,7 +157,7 @@ bottom halves (see `League tables`_); the default of `0` means no split.
 `matches(team=, teams=, h2h=, player=)` returns every match across all
 rounds, sorted by date and then home team name. The four filters
 follow the same rules as `Match.involves`, `Match.involves_any`,
-`Match.h2h` and `Match.players` (for `player`). They are alternatives, not
+`Match.h2h` and `Match.features` (for `player`). They are alternatives, not
 combinable: if you pass more than one, only the first applies, in the order
 `team`, `teams`, `h2h`, `player`.
 
@@ -216,6 +224,31 @@ from the start of the season) or falls on or before the table's cutoff, which
 is the date of the last match counted - or `date`, if that argument stopped
 the table early. A deduction dated after the cutoff is not yet applied, and
 if no matches have been played only undated deductions apply.
+
+Parsing leagues
+---------------
+
+Creating a `League` allocates enough objects to trigger repeated full garbage
+collections, which find nothing to free and can take most of the time spent
+parsing. Two functions avoid them.
+
+`parse_leagues(data)` takes a JSON array of leagues, as `str`, `bytes` or
+`bytearray`, such as the body of an API response. It returns the same leagues,
+and raises the same exceptions, as
+`[League(**doc) for doc in json.loads(data)]`::
+
+    leagues = parse_leagues(response.content)
+
+It only accepts an array. For a single league, or for dicts you already have,
+construct the models inside `gc_paused()`::
+
+    with gc_paused():
+        league = League(**doc)
+
+Collection is disabled for the whole process, including other threads, until
+the last overlapping pause ends, and is only re-enabled if it was enabled
+before. Don't `await` inside the block: fetch the data first, then build the
+models. Some collection is deferred until after the block rather than avoided.
 
 Date validation
 ----------------

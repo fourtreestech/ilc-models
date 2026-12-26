@@ -79,6 +79,8 @@ Containment: `League` → `rounds: dict[str, list[Match]]` → `Match` → `Line
 
 **`EventTime.plus` is only legal at the end of a half** (45/90/105/120), enforced by a `model_validator(mode="after")`.
 
+**The private `_player_key()` in `player.py` must be kept in step with `BasePlayer.__eq__`.** `Match.players()` and `League.match_players()` use it to de-duplicate players in a set or dict. `BasePlayer` has no `__hash__` on purpose, as players are mutable. To ask only whether a player is in a match, use `Match.features()` rather than `player in match.players()`.
+
 `League.head_to_head()` predates `League.matches(h2h=...)`; prefer the parameterised `matches()`/`match_players()` filters (`team`, `teams`, `h2h`) for new code.
 
 ## Docs and docstrings
