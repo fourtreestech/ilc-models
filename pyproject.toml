@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Neil Martin", email = "neil@fourtrees.tech" }
 ]
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 license = "MIT"
 dependencies = [
     "argon2-cffi>=25.1.0",
@@ -19,7 +19,6 @@ classifiers = [
   "Natural Language :: English",
   "Topic :: Software Development :: Libraries",
   "Typing :: Typed",
-  "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
@@ -74,7 +73,7 @@ convention = "google"
 
 [tool.tox]
 requires = ["tox>=4.24", "tox-uv>=1.37.0"]
-env_list = ["3.15", "3.14", "3.13", "3.12", "lowest", "highest"]
+env_list = ["3.15", "3.14", "3.13", "lowest", "highest"]
 
 [tool.tox.env_run_base]
 description = "Run tests under {base_python}"
@@ -86,7 +85,7 @@ commands = [["pytest"]]
 [tool.tox.env.lowest]
 description = "Run tests under {base_python} with lowest direct dependency versions"
 runner = "uv-venv-runner"
-base_python = ["python3.12"]
+base_python = ["python3.13"]
 skip_install = true
 dependency_groups = []
 allowlist_externals = ["uv"]
@@ -94,7 +93,7 @@ allowlist_externals = ["uv"]
 # cffi, argon2-cffi-bindings, pycparser, tzdata) resolve to their newest releases.
 # If switching back to `--resolution lowest`, restore the floor pins
 # "tzdata>=2025.1", "cffi>=1.16.0", "argon2-cffi-bindings>=21.2.0" and
-# "pycparser>=2.21", which stop it picking ancient builds with no 3.12 wheels.
+# "pycparser>=2.21", which stop it picking ancient builds with no wheels for this Python.
 commands_pre = [["uv", "pip", "install", "--resolution", "lowest-direct", "-e", ".", "--group", "pyproject.toml:test"]]
 
 [tool.tox.env.highest]

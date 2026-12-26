@@ -47,7 +47,7 @@ For more detail see the :doc:`usage` documentation.
 Installation
 ------------
 
-`ilc-models` requires Python 3.12 or later. To install, run::
+`ilc-models` requires Python 3.13 or later. To install, run::
 
     (.venv) $ pip install ilc-models
 

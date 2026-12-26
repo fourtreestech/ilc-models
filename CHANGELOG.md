@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Removed
+
+- Drop support for Python 3.12; Python 3.13 or later is now required
+
 ## [0.3.5] - 2026-12-26
 
 ### Added
