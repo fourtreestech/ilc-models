@@ -6,7 +6,16 @@ import pytest
 
 import ilc_models
 
-SUBMODULES = ("event", "league", "lineup", "match", "player", "table", "user")
+SUBMODULES = (
+    "event",
+    "league",
+    "lineup",
+    "match",
+    "parsing",
+    "player",
+    "table",
+    "user",
+)
 
 
 @pytest.mark.parametrize("name", ilc_models.__all__)

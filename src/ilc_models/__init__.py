@@ -20,6 +20,7 @@ from .event import (
 from .league import League, validate_date
 from .lineup import Lineup, Lineups
 from .match import EventInfo, Match, Score, Teams, validate_kickoff
+from .parsing import gc_paused, parse_leagues
 from .player import BasePlayer, Player, validate_dob
 from .table import Deduction, RowTuple, TableRow, validate_deduction_date
 from .user import (
@@ -56,6 +57,8 @@ __all__ = [
     "Teams",
     "User",
     "UserPublic",
+    "gc_paused",
+    "parse_leagues",
     "validate_bookmarks",
     "validate_created_at",
     "validate_date",

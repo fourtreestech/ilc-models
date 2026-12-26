@@ -50,9 +50,10 @@ The package is split into submodules by domain under `src/ilc_models/`:
 | `match.py` | `Teams`, `Score`, `Match`, `EventInfo`, `validate_kickoff` |
 | `table.py` | `RowTuple`, `TableRow`, `Deduction`, `validate_deduction_date` |
 | `league.py` | `League`, `validate_date` |
+| `parsing.py` | `gc_paused`, `parse_leagues` |
 | `user.py` | `Bookmark`, `UserPublic`, `User`, `validate_bookmarks`, `validate_created_at`, `validate_teams`, and the private `_ph` / `_hash_password` / `_generate_id` / `_utc_now` |
 
-Imports between submodules only flow one way (`player` → `lineup`/`event` → `match` → `table` → `league`; `user` is standalone), so keep them that way to avoid cycles. Pydantic resolves field annotations at runtime, so cross-module model imports must be real imports, not `TYPE_CHECKING`-only.
+Imports between submodules only flow one way (`player` → `lineup`/`event` → `match` → `table` → `league` → `parsing`; `user` is standalone), so keep them that way to avoid cycles. Pydantic resolves field annotations at runtime, so cross-module model imports must be real imports, not `TYPE_CHECKING`-only.
 
 `__init__.py` holds `__version__` and re-exports every public name, with an explicit `__all__`. Every consumer imports from the top level (`from ilc_models import League`), never from a submodule, so the submodule layout is internal. **A new public name must be imported into `__init__.py` and added to `__all__`**; `tests/test_init.py` fails if a public class or function defined in a submodule is missing from `__all__`.
 

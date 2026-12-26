@@ -92,10 +92,29 @@ Users are modelled separately: `User` (the stored shape, including
 ### Package layout
 
 The models live in submodules grouped by domain: `player`, `lineup`,
-`event`, `match`, `table` (`TableRow`, `RowTuple`, `Deduction`), `league`
-and `user`. Every public name is re-exported from the top-level package, so
+`event`, `match`, `table` (`TableRow`, `RowTuple`, `Deduction`), `league`,
+`parsing` and `user`. Every public name is re-exported from the top-level package, so
 always import from `ilc_models` directly (e.g.
 `from ilc_models import League, Match`) rather than from a submodule.
+
+## Parsing
+
+Creating many leagues spends much of its time in garbage collection. To parse
+a JSON list of leagues, use `parse_leagues`, which pauses collection and gives
+the same results and errors as `[League(**doc) for doc in json.loads(data)]`:
+
+```python
+leagues = parse_leagues(response.content)
+```
+
+If you already have dicts, pause collection around the construction:
+
+```python
+with gc_paused():
+    leagues = [League(**doc) for doc in docs]
+```
+
+Collection is paused for the whole process until the block exits.
 
 ## Users
 

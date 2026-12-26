@@ -51,6 +51,12 @@ Leagues
    :members:
    :exclude-members: model_config
 
+Parsing
+-------
+
+.. automodule:: ilc_models.parsing
+   :members:
+
 Users
 -----
 
