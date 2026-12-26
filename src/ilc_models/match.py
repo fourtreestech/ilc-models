@@ -15,7 +15,7 @@ from pydantic import (
 
 from .event import Card, Event, Goal, Substitution
 from .lineup import Lineups
-from .player import BasePlayer
+from .player import BasePlayer, _player_key
 
 
 class Teams(BaseModel):
@@ -207,10 +207,13 @@ class Match(BaseModel):
             p = self.lineups.players()
 
         # Add players from events
+        seen = {_player_key(player) for player in p}
         for event in self.events():
             if not teams or self.event_team(event) in teams:
                 for player in event.players():
-                    if player not in p:
+                    key = _player_key(player)
+                    if key not in seen:
+                        seen.add(key)
                         p.append(player)
         return p
 

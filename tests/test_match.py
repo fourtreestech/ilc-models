@@ -291,6 +291,42 @@ class TestMatch:
         for player in everyone:
             assert match.features(player) == (player in match.players())
 
+    def test_players_keeps_lineup_duplicates_and_event_order(self, ilc_fake):
+        match = ilc_fake.match()
+        home = match.teams.home
+        listed = BasePlayer(player_id=999_999_999, name="Listed")
+        zero = BasePlayer(player_id=0, name="Zero")
+        match.lineups.home.subs += [(98, listed), (99, listed)]
+
+        # Added out of time order, with repeats and name variants
+        def card(minutes, player_id, name):
+            return Card(
+                team=home,
+                time=EventTime(minutes=minutes),
+                color="Y",
+                player=BasePlayer(player_id=player_id, name=name),
+            )
+
+        match.cards = [
+            card(80, 999_999_998, "Late Variant"),
+            card(70, 0, "Zero"),
+            card(60, 0, "Other Zero"),
+            card(50, 999_999_998, "Early Variant"),
+            card(40, 999_999_999, "Listed Variant"),
+        ]
+        match.goals = [Goal(team=home, time=EventTime(minutes=75), scorer=zero)]
+        match.substitutions = []
+
+        players = match.players()
+        lineup = match.lineups.players()
+
+        assert [id(p) for p in players[: len(lineup)]] == [id(p) for p in lineup]
+        assert [p.name for p in players[len(lineup) :]] == [
+            "Early Variant",
+            "Other Zero",
+            "Zero",
+        ]
+
     def test_own_goal_scorer_to_correct_team(self, ilc_fake):
         home = ilc_fake.team()
         away = ilc_fake.team()
