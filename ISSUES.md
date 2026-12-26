@@ -15,20 +15,6 @@
 
 ## Open
 
-### [PERF] Parsing leagues spends most of its time in garbage collection
-- **ID**: 002
-- **Status**: open
-- **Priority**: high
-- **Labels**: perf
-- **Opened**: 2026-12-26
-- Description: Validating a `League` creates a very large number of small objects, which triggers repeated full garbage collections. `ilc-app` parses every response with `League(**doc) for doc in r.json()` inside async handlers, and `ilc-api` builds `League(**doc)` in its league, team, h2h and player routes, so both block their event loops. This is probably a larger part of ilc-app #088 than #001.
-  - In a trial on 10 fake seasons (2,732 matches, 12.7 MB of JSON), `json.loads` plus `League(**doc)` took 637 ms on Python 3.15 and 538 ms on 3.13. With garbage collection paused it took 124 ms and 121 ms.
-  - Validating the JSON directly with `TypeAdapter(list[League]).validate_json` took 415 ms, or about 80 ms with collection paused.
-  - Proposed: add a helper that parses a JSON list of leagues with a shared `TypeAdapter`, for `ilc-app` to use on `r.content`. `ilc-api` reads dicts from MongoDB, so only the garbage collection saving applies there.
-  - Decide whether the helper pauses collection or the consumers do. `gc.disable()` affects the whole process, so it must be restored in a `finally`, only if it was enabled before, and be safe with threads.
-  - Results and validation errors must not change. Measure peak memory as well as time.
-  - Needs a release before `ilc-app` can use the helper.
-
 ### [PERF] `League.match_players` is quadratic
 - **ID**: 003
 - **Status**: open
@@ -74,3 +60,24 @@
   - `events`: 1,933 ms → 371 ms, 5.2x (2,944 → 515 ms, 5.7x).
   - `update_player`: 1,878 ms → 307 ms, 6.1x (2,856 → 430 ms, 6.6x).
   - Still needs a release before `ilc-app` can use it.
+
+### [PERF] Parsing leagues spends most of its time in garbage collection
+- **ID**: 002
+- **Status**: closed
+- **Closed**: 2026-12-26
+- **Priority**: high
+- **Labels**: perf
+- **Opened**: 2026-12-26
+- Description: Validating a `League` creates a very large number of small objects, which triggers repeated full garbage collections. `ilc-app` parses every response with `League(**doc) for doc in r.json()` inside async handlers, and `ilc-api` builds `League(**doc)` in its league, team, h2h and player routes, so both block their event loops. This is probably a larger part of ilc-app #088 than #001.
+  - In a trial on 10 fake seasons (2,732 matches, 12.7 MB of JSON), `json.loads` plus `League(**doc)` took 637 ms on Python 3.15 and 538 ms on 3.13. With garbage collection paused it took 124 ms and 121 ms.
+  - Validating the JSON directly with `TypeAdapter(list[League]).validate_json` took 415 ms, or about 80 ms with collection paused.
+  - Proposed: add a helper that parses a JSON list of leagues with a shared `TypeAdapter`, for `ilc-app` to use on `r.content`. `ilc-api` reads dicts from MongoDB, so only the garbage collection saving applies there.
+  - Decide whether the helper pauses collection or the consumers do. `gc.disable()` affects the whole process, so it must be restored in a `finally`, only if it was enabled before, and be safe with threads.
+  - Results and validation errors must not change. Measure peak memory as well as time.
+  - Needs a release before `ilc-app` can use the helper.
+- Resolution: Fixed in `11daf87`. Added `parse_leagues` (`validate_json` with collection paused; invalid input is re-run through `League(**doc)` so exceptions are identical) and `gc_paused`, a public, thread-safe context manager for consumers that build from dicts. The package pauses collection, so consumers don't call `gc.disable()` themselves. Results are identical on 10 seeded fake seasons (3,528 matches, 17 MB of JSON). Median of 15 runs, Python 3.13 (3.15):
+  - `ilc-app` path (`json.loads` + `League(**doc)` → `parse_leagues`): 802 → 225 ms, 3.6x faster (978 → 114 ms, 8.6x).
+  - `ilc-api` path (`League(**doc)` from dicts → inside `gc_paused`): 645 → 200 ms, 3.2x (753 → 88 ms, 8.6x).
+  - Part of the collection is deferred, not avoided. Including 200,000 later allocations in each run, the saving is smaller: `ilc-app` path 925 → 656 ms, 29% less (1,062 → 673 ms, 37%); `ilc-api` path 831 → 688 ms, 17% (882 → 754 ms, 15%). The parse figures are the time the event loop is blocked by the call itself.
+  - Peak memory: `ilc-app` path traced peak 280 → 192 MiB (288 → 201), peak RSS growth 317 → 302 MiB (322 → 307). The `ilc-api` path is unchanged.
+  - Still needs a release, and changes in `ilc-app` and `ilc-api` to call these.
