@@ -7,6 +7,7 @@ from ilc_models import (
     BasePlayer,
     Player,
 )
+from ilc_models.player import _player_key
 
 
 class TestBasePlayer:
@@ -93,3 +94,13 @@ class TestPlayer:
         player_dict["dob"] = "2021-02-29"
         with pytest.raises(ValidationError):
             Player(**player_dict)
+
+
+@pytest.mark.parametrize("name_b", ["1", "A", "B"])
+@pytest.mark.parametrize("id_b", [0, 1, 2])
+@pytest.mark.parametrize("name_a", ["1", "A"])
+@pytest.mark.parametrize("id_a", [0, 1, 2])
+def test_player_key_agrees_with_equality(id_a, name_a, id_b, name_b):
+    a = BasePlayer(player_id=id_a, name=name_a)
+    b = BasePlayer(player_id=id_b, name=name_b)
+    assert (_player_key(a) == _player_key(b)) == (a == b)

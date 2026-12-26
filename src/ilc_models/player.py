@@ -53,6 +53,15 @@ class BasePlayer(BaseModel):
             return NotImplemented
 
 
+def _player_key(player: BasePlayer) -> int | str:
+    """Return a hashable key which is equal for players which are equal.
+
+    Must be kept in step with `BasePlayer.__eq__`. Players are mutable, so keys
+    are only good while the players aren't changed.
+    """
+    return player.player_id or player.name
+
+
 # yyyy-mm-dd, with zero-padding optional
 _DOB_PATTERN = re.compile(r"([12][09]\d{2})-(\d{1,2})-(\d{1,2})$")
 

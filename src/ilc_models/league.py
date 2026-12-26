@@ -16,7 +16,7 @@ from pydantic import (
 
 from .event import EventTime, LineupStatus
 from .match import EventInfo, Match
-from .player import BasePlayer, Player
+from .player import BasePlayer, Player, _player_key
 from .table import Deduction, RowTuple, TableRow
 
 
@@ -313,12 +313,11 @@ class League(BaseModel):
         Returns:
             All players involved in a match.
         """
-        players = []
+        players: dict[int | str, BasePlayer] = {}
         for match in self.matches(team=team, teams=teams, h2h=h2h):
             for p in match.players(team=team, teams=teams):
-                if p not in players:
-                    players.append(p)
-        return players
+                players.setdefault(_player_key(p), p)
+        return list(players.values())
 
     def table(
         self,

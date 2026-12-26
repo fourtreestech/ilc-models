@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from ilc_models import (
+    BasePlayer,
     Card,
     Deduction,
     EventTime,
@@ -252,6 +253,31 @@ class TestLeague:
         match = random.choice(fake_league.matches())
         player = random.choice(match.players())
         assert player in players
+
+    def test_match_players_keeps_order_and_first_name_variant(self, ilc_fake):
+        league = ilc_fake.league()
+        matches = league.matches()
+
+        # Name variants, and zero-ID players which only differ by name
+        first = BasePlayer(player_id=999_999_999, name="First Variant")
+        later = BasePlayer(player_id=999_999_999, name="Later Variant")
+        zero_a = BasePlayer(player_id=0, name="Zero A")
+        zero_b = BasePlayer(player_id=0, name="Zero B")
+        matches[0].lineups.home.subs += [(90, first), (91, zero_a), (92, zero_b)]
+        matches[-1].lineups.home.subs += [(90, later), (91, zero_a.model_copy())]
+
+        expected = []
+        for match in matches:
+            for player in match.players():
+                if player not in expected:
+                    expected.append(player)
+        players = league.match_players()
+
+        assert [id(p) for p in players] == [id(p) for p in expected]
+        assert [p.name for p in players if p.player_id == 999_999_999] == [
+            "First Variant"
+        ]
+        assert [p.name for p in players if p.player_id == 0] == ["Zero A", "Zero B"]
 
     def test_match_players_includes_no_duplicates(self, fake_league):
         players = fake_league.match_players()
