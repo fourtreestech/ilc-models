@@ -15,18 +15,6 @@
 
 ## Open
 
-### [PERF] Finding a player's matches is slow
-- **ID**: 001
-- **Status**: open
-- **Priority**: medium
-- **Labels**: perf
-- **Opened**: 2026-12-25
-- Description: `League.matches(player=...)` tests `player in m.players()`, so `Match.players()` sorts the events and builds a de-duplicated player list for every match, with many `BasePlayer.__eq__` calls. `League.player_teams` and `League.events` are slowed too, as they call it. In `ilc-app` this contributes to blocking the event loop for 0.8 s when a player is loaded (ilc-app #088).
-  - Proposed: add `Match.features(player) -> bool`, which checks the lineups and then the goals, cards and substitutions, stopping at the first match. Use it in `League.matches` and `League.update_player`.
-  - Results must not change, including comparing names when both player IDs are 0. Test lineup-only, event-only, absent and zero-ID players.
-  - In a trial on 10 fake seasons, three scans (match totals, `player_teams` and series names) fell from 364 ms to 76 ms with identical results.
-  - Needs a release before `ilc-app` can use it.
-
 ### [PERF] Parsing leagues spends most of its time in garbage collection
 - **ID**: 002
 - **Status**: open
@@ -67,3 +55,22 @@
 <!-- Add new open issues above this line -->
 
 ## Closed
+
+### [PERF] Finding a player's matches is slow
+- **ID**: 001
+- **Status**: closed
+- **Closed**: 2026-12-26
+- **Priority**: medium
+- **Labels**: perf
+- **Opened**: 2026-12-25
+- Description: `League.matches(player=...)` tests `player in m.players()`, so `Match.players()` sorts the events and builds a de-duplicated player list for every match, with many `BasePlayer.__eq__` calls. `League.player_teams` and `League.events` are slowed too, as they call it. In `ilc-app` this contributes to blocking the event loop for 0.8 s when a player is loaded (ilc-app #088).
+  - Proposed: add `Match.features(player) -> bool`, which checks the lineups and then the goals, cards and substitutions, stopping at the first match. Use it in `League.matches` and `League.update_player`.
+  - Results must not change, including comparing names when both player IDs are 0. Test lineup-only, event-only, absent and zero-ID players.
+  - In a trial on 10 fake seasons, three scans (match totals, `player_teams` and series names) fell from 364 ms to 76 ms with identical results.
+  - Needs a release before `ilc-app` can use it.
+- Resolution: Fixed in `cb2f27c`. Added `Match.features`, used by `League.matches` and `League.update_player`. Results are identical on 10 seeded fake seasons (3,528 matches). Median of 7 runs, 200 player searches, Python 3.13 (3.15):
+  - `matches(player=...)`: 1,836 ms → 288 ms, 6.4x faster (2,830 → 403 ms, 7.0x).
+  - `player_teams`: 1,856 ms → 300 ms, 6.2x (2,840 → 414 ms, 6.9x).
+  - `events`: 1,933 ms → 371 ms, 5.2x (2,944 → 515 ms, 5.7x).
+  - `update_player`: 1,878 ms → 307 ms, 6.1x (2,856 → 430 ms, 6.6x).
+  - Still needs a release before `ilc-app` can use it.
