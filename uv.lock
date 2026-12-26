@@ -520,15 +520,15 @@ test = [
 
 [[package]]
 name = "ilc-provider"
-version = "0.2.1"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "faker" },
     { name = "ilc-models" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dc/2f/36c333c29a6aaf296381c88503d1f9c51c3447ab3f57915c94679e5abca1/ilc_provider-0.2.1.tar.gz", hash = "sha256:e79bfa23e6de80f79d669ea346dd5dc8ded3f6c55708632b60dfacf857e9560e", size = 92920, upload-time = "2026-11-27T22:39:34.092Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9e/1f/f1750a5deecd460e3cfca3195d00bfd8d0d7570ee143c7f9544c5f2bd03d/ilc_provider-0.3.0.tar.gz", hash = "sha256:eaa6fd85c10bc948534d4416f09c030df1ee4158a1ef887d67d9661ee9080a11", size = 84498, upload-time = "2026-12-26T11:13:30.055Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/60/8f/9419fd15e26a0e368b19b976eacae8eb139e307cf375f9feb59d1641bee2/ilc_provider-0.2.1-py3-none-any.whl", hash = "sha256:9c9c28ee7b21e6e1c0af5ec8fe53279b33ddfbbf472c568ad81c387ece42e6b2", size = 14754, upload-time = "2026-11-27T22:39:32.826Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/bd/70864a78412402f6cf060b35686a027f5cfdc38dfe3f1c45eee07a463d3f/ilc_provider-0.3.0-py3-none-any.whl", hash = "sha256:f5e22e32d0b3ce3cb7bdf282031b75aa184a8880a09d5bafe1697d800b6622bc", size = 14752, upload-time = "2026-12-26T11:13:28.828Z" },
 ]
 
 [[package]]
