@@ -1,5 +1,5 @@
 alabaster==1.0.0
-annotated-types==0.8.0
+annotated-types==0.9.0
 argon2-cffi==25.1.0
 argon2-cffi-bindings==26.2.0
 babel==2.19.0
@@ -11,7 +11,7 @@ dnspython==2.9.2
 docutils==0.23.2
 email-validator==2.4.0
 idna==3.22
-imagesize==2.0.1
+imagesize==2.0.2
 jinja2==3.1.6
 markupsafe==3.0.4
 packaging==26.4
@@ -19,7 +19,7 @@ pycparser==3.12 ; implementation_name != 'PyPy'
 pydantic==2.14.4
 pydantic-core==2.50.5
 pygments==2.21.1
-python-slugify==9.2.1
+python-slugify==10.0.1
 requests==2.34.2
 roman-numerals==4.1.0
 snowballstemmer==3.2.1
