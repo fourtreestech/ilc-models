@@ -87,7 +87,10 @@ string.
 
 Users are modelled separately: `User` (the stored shape, including
 `password_hash`) subclasses `UserPublic` (`email`, `username`, `status`,
-`created_at` and `teams`).
+`created_at`, `teams`, `bookmarks`, `share_bookmarks` and `show_username`).
+Each `Bookmark` has its own `shared` and `show_username` settings. All of these
+privacy settings default to `False`, the private choice; the models only hold
+them, and the API applies and enforces them.
 
 ### Package layout
 

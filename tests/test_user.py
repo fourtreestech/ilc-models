@@ -340,6 +340,67 @@ class TestBookmark:
         with pytest.raises(ValidationError, match="default_view"):
             Bookmark.model_validate(data)
 
+    @pytest.mark.parametrize("field", ["shared", "show_username"])
+    def test_privacy_fields_default_to_private(self, field):
+        # Stored bookmarks without the fields must load as private.
+        stored = {"title": "a", "chart_key": CHART_KEY, "id": "abc123"}
+        assert getattr(Bookmark.model_validate(stored), field) is False
+
+    @pytest.mark.parametrize(
+        ("shared", "show_username"), [(True, False), (False, True)]
+    )
+    def test_privacy_fields_round_trip(self, shared, show_username):
+        bookmark = Bookmark(
+            title="a",
+            chart_key=CHART_KEY,
+            shared=shared,
+            show_username=show_username,
+        )
+        for restored in (
+            Bookmark.model_validate(bookmark.model_dump()),
+            Bookmark.model_validate_json(bookmark.model_dump_json()),
+        ):
+            assert restored.shared is shared
+            assert restored.show_username is show_username
+
+
+class TestUserPrivacy:
+    def test_new_and_stored_users_default_to_private(self):
+        doc = {"email": "user@user.com", "username": "user", "password_hash": "x"}
+        for user in (
+            User.create(email="user@user.com", password="abcde"),
+            User.model_validate(doc),
+            UserPublic(email="user@user.com", username="user"),
+        ):
+            assert user.share_bookmarks is False
+            assert user.show_username is False
+
+    @pytest.mark.parametrize(
+        ("share_bookmarks", "show_username"), [(True, False), (False, True)]
+    )
+    def test_settings_round_trip(self, share_bookmarks, show_username):
+        user = User.create(email="user@user.com", password="abcde")
+        user.share_bookmarks = share_bookmarks
+        user.show_username = show_username
+        for restored in (
+            User.model_validate(user.model_dump()),
+            UserPublic.model_validate(user.model_dump()),
+            UserPublic.model_validate_json(user.model_dump_json()),
+        ):
+            assert restored.share_bookmarks is share_bookmarks
+            assert restored.show_username is show_username
+
+    def test_settings_do_not_change_saved_bookmarks(self):
+        user = UserPublic(
+            email="user@user.com",
+            username="user",
+            share_bookmarks=True,
+            show_username=True,
+            bookmarks=[{"title": "a", "chart_key": CHART_KEY}],
+        )
+        assert user.bookmarks[0].shared is False
+        assert user.bookmarks[0].show_username is False
+
 
 class TestUserBookmarks:
     def test_bookmarks_default_is_not_shared(self):

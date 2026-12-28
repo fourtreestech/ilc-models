@@ -281,7 +281,8 @@ Users
 
 `UserPublic` is the shape that is safe to send out of the API: it holds only
 `email` (validated as an email address), `username`, `status` (`"pending"`
-or `"active"`, defaulting to `"pending"`), `created_at` and `teams`.
+or `"active"`, defaulting to `"pending"`), `created_at`, `teams`,
+`bookmarks`, `share_bookmarks` and `show_username`.
 
 * `created_at` is an offset-aware UTC `datetime`, or `None` if unknown. A
   naive value, which is what pymongo returns by default, is treated as UTC,
@@ -291,6 +292,15 @@ or `"active"`, defaulting to `"pending"`), `created_at` and `teams`.
   stripped of surrounding whitespace, empty names are dropped and duplicates
   removed, keeping the first occurrence. Case is preserved, so `"Celtic"` and
   `"celtic"` count as different teams.
+* `bookmarks` lists the user's saved charts as `Bookmark` objects, each with a
+  unique ID (default `[]`). A bookmark's `shared` says whether others can open
+  its link, and its `show_username` whether they see the owner's username.
+* `share_bookmarks` and `show_username` are the user's defaults for those two
+  settings on new bookmarks. Changing them doesn't affect saved bookmarks.
+
+All four privacy settings default to `False`, the private choice, so stored
+data without them loads as private. The models only hold the values: the API
+applies the defaults and enforces access.
 
 `User` is the stored shape, a
 subclass of `UserPublic` that adds `password_hash`, an argon2 hash of the

@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Add `shared` and `show_username` fields (default `False`) to `Bookmark`: whether others can open its link, and whether they see the owner's username
+- Add `share_bookmarks` and `show_username` fields (default `False`) to `UserPublic`, and so to `User`: the defaults for new bookmarks
+
 ## [0.4.0] - 2026-12-26
 
 ### Removed

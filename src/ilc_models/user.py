@@ -101,6 +101,10 @@ class Bookmark(BaseModel):
         chart_key: The SHA-256 digest of the chart settings, as 64 lowercase hex characters.
         default_view: The chart view displayed initially: one of 'Line', 'Bar', 'Pie',
             'Table' or 'List' (default='Line').
+        shared: Whether others can open the bookmark's link (default=False). This model
+            only holds the value; the API enforces access.
+        show_username: Whether others who open the link see the owner's username
+            (default=False).
         id: This bookmark's ID, used as part of the bookmark's persistent URL. Only ASCII
             letters and digits are allowed (default=a random 12-character string).
         created_at: Creation timestamp, as an offset-aware UTC timestamp
@@ -111,6 +115,8 @@ class Bookmark(BaseModel):
     title: str
     chart_key: str = Field(pattern=r"^[0-9a-f]{64}$")
     default_view: Literal["Line", "Bar", "Pie", "Table", "List"] = "Line"
+    shared: bool = False
+    show_username: bool = False
     id: str = Field(default_factory=_generate_id, pattern=r"^[A-Za-z0-9]+$")
     created_at: Annotated[datetime.datetime, AfterValidator(validate_created_at)] = (
         Field(default_factory=_utc_now)
@@ -161,6 +167,12 @@ class UserPublic(BaseModel):
             Only this user's bookmarks are checked, and only when the user is validated,
             not when the list is later assigned or appended to. Uniqueness across users
             is up to the storage layer.
+        share_bookmarks: The default for `Bookmark.shared` on new bookmarks (default=False).
+        show_username: The default for `Bookmark.show_username` on new bookmarks
+            (default=False).
+
+    `share_bookmarks` and `show_username` don't affect bookmarks already saved. These
+    models don't apply them to new bookmarks either; that is up to the API.
     """
 
     email: EmailStr
@@ -171,6 +183,8 @@ class UserPublic(BaseModel):
     ] = None
     teams: Annotated[list[str], AfterValidator(validate_teams)] = []
     bookmarks: Annotated[list[Bookmark], AfterValidator(validate_bookmarks)] = []
+    share_bookmarks: bool = False
+    show_username: bool = False
 
 
 class User(UserPublic):
