@@ -15,9 +15,14 @@
 
 ## Open
 
+<!-- Add new open issues above this line -->
+
+## Closed
+
 ### [FEATURE] Add privacy fields to bookmarks and users
 - **ID**: 005
-- **Status**: open
+- **Status**: closed
+- **Closed**: 2026-12-28
 - **Priority**: high
 - **Labels**: feature
 - **Opened**: 2026-12-28
@@ -28,10 +33,8 @@
   - The models only hold the values: `ilc-api` applies the defaults and enforces access.
   - Test the defaults, documents without the fields, and a `model_dump` round trip. Update the docstrings and `CHANGELOG.md`.
   - Needs a release before `ilc-api` and `ilc-app` can use it.
-
-<!-- Add new open issues above this line -->
-
-## Closed
+- Resolution: Fixed in `9006429`. Added `Bookmark.shared`, `Bookmark.show_username`, `UserPublic.share_bookmarks` and `UserPublic.show_username`, all defaulting to `False`, with tests, docs and a changelog entry under Unreleased.
+  - Still needs a release before `ilc-api` (#021) and `ilc-app` (#092) can use it.
 
 ### [PERF] Finding a player's matches is slow
 - **ID**: 001
