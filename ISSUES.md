@@ -15,6 +15,20 @@
 
 ## Open
 
+### [FEATURE] Add privacy fields to bookmarks and users
+- **ID**: 005
+- **Status**: open
+- **Priority**: high
+- **Labels**: feature
+- **Opened**: 2026-12-28
+- Description: Let users keep bookmarks private and hide their username on shared ones, with account-wide defaults. First step of ilc-api #021 and ilc-app #092.
+  - `Bookmark`: add `shared: bool = False` (others can open the link) and `show_username: bool = False` (they see the owner's username).
+  - `UserPublic`, and so `User`: add `share_bookmarks: bool = False` and `show_username: bool = False`, the defaults for new bookmarks. They don't affect bookmarks already saved.
+  - `False` is always the private choice, so stored bookmarks and users without the fields load as private. No migration is needed.
+  - The models only hold the values: `ilc-api` applies the defaults and enforces access.
+  - Test the defaults, documents without the fields, and a `model_dump` round trip. Update the docstrings and `CHANGELOG.md`.
+  - Needs a release before `ilc-api` and `ilc-app` can use it.
+
 <!-- Add new open issues above this line -->
 
 ## Closed
